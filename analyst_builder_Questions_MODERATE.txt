@@ -1,0 +1,754 @@
++Margin Madness
++Above Average
++Calculator Sales
++Crew Overspending
++Bike Price
++LinkedIn Famous
++Taxes
++Biggest Country Debts
++Carcinogens
++Gmail Users
++Keep it Hush Hush
++Must Buy it All
++Unions
++Holy Matrimony
+
+
+
+
+
++Crew Overspending
+
+
+A construction company gave each employee a $100 per diem for food for the week. If they spend over that amount they owe the company that money back.
+
+Calculate how much each person spent and how much they owe the company. If they spent less than $100 they owe $0.
+
+Provide the employee_id, amount spent, and amount owed (labeled "amount_owed") in the output.
+
+Order by the amount owed from highest to lowest. Order by employee id if there are multiple people who owe the same amount.
+
+bad
+SELECT employee_id, sum(amount_spent) as amount_spent, (sum(amount_spent)-100) as amount_owed
+FROM crew_spending
+group by employee_id
+  having (sum(amount_spent)-100) > 0
+  order by (sum(amount_spent)-100) desc, employee_id
+LIMIT 100;
+
+
+good
+
+SELECT employee_id, sum(amount_spent) as amount_spent, 
+  case when (sum(amount_spent)-100)>0 then (sum(amount_spent)-100)
+  ELSE 0
+  END
+  as amount_owed
+FROM crew_spending
+group by employee_id
+--  having (sum(amount_spent)-100) > 0
+  
+  order by amount_owed desc, employee_id asc
+LIMIT 100;
+
+
+
+# access datasets as pandas dataframes
+import pandas as pd;
+import numpy as np
+
+c_s = crew_spending.groupby('employee_id')['amount_spent'].sum().reset_index()
+c_s['amount_owned'] = np.where(c_s['amount_spent']>100, c_s['amount_spent']-100, 0)
+
+c_s = c_s.sort_values(by=['amount_owned', 'employee_id'], ascending=[False, True])
+c_s
+
+
+
+======================================================================================
++Above Average
+
+If you're looking for a tall handsome man this question is for you. If not... well it's a good learning opportunity. Let's figure out which countries have an above average height!
+Write a query to find the countries where their average height is above the global average.
+The output should have the columns Country and Average_Height, and should be ordered by Average_Height in descending order.
+
+
+
+
+SELECT country as Country, avg(average_height) as Average_Height
+FROM heights
+where Average_Height> (select avg(average_height) from heights)
+group by country
+order by Average_Height desc;
+
+
+# access datasets as pandas dataframes
+import pandas as pd;
+
+heights.head()
+heights['avg_total'] = heights['average_height'].mean()
+
+h = heights[(heights['average_height'] > heights['avg_total'])].sort_values(by='average_height', ascending=False)
+h[['country', 'average_height']]
+
+
+
+======================================================================================
++Bike Price
+
+
+Sarah's Bike Shop sells a lot of bikes and wants to know what the average sale price is of her bikes.
+She sometimes gives away a bike for free for a charity event and if she does she leaves the price of the bike as blank, but marks it sold.
+Write a query to show her the average sale price of bikes for only bikes that were sold, and not donated.
+Round answer to 2 decimal places.
+
+
+mySQL
+
+SELECT round(avg(bike_price),2)
+FROM inventory
+where bike_sold = 'Y'
+LIMIT 10;
+
+
+
+postgresql
+
+SELECT round(avg(bike_price)::numeric, 2)
+FROM inventory
+where bike_sold = 'Y'
+LIMIT 10;
+
+
+# access datasets as pandas dataframes
+import pandas as pd;
+
+inventory = inventory[(inventory['bike_sold']=='Y')]
+inventory['bike_price'].mean().round(2)
+
+======================================================================================
++Calculator Sales
+
+With the invention of the phone I'm sure you could imagine calculator sales have fallen over the past 20 years. Or have they?
+Calculate, in percentages, the percentage change of how many calculators have been sold in 2023 compared to 2000.
+Round the percentage to 2 decimal places.
+
+
+wrong (but value correct)
+
+import pandas as pd;
+
+#calculators.head()
+
+num23 = calculators[(calculators['year']==2023)]['calculator_sales'].reset_index()
+num00 = calculators[(calculators['year']==2000)]['calculator_sales'].reset_index()
+
+#print(num23, num00)
+#print((num23-num00)*100/num00)
+
+((num23-num00)*100/num00)['calculator_sales'].reset_index().round(2)
+
+CORRECT
+
+import pandas as pd
+
+sales_2000 = calculators[calculators['year'] == 2000]['calculator_sales'].sum()
+sales_2023 = calculators[calculators['year'] == 2023]['calculator_sales'].sum()
+
+percentage_change = (((sales_2023 - sales_2000) / sales_2000) * 100).round(2)
+
+pd.DataFrame({'Percentage_Change': [percentage_change]})
+
+
+
+postgersql
+SELECT round(((select calculator_sales from calculators where year = 2023)-(select calculator_sales from calculators where year = 2000))*100/(select calculator_sales from calculators where year = 2000)::numeric, 2) as Percentage_Change
+FROM calculators
+LIMIT 1;
+
+
+mySQL
+SELECT round(((select calculator_sales from calculators where year = 2023)-(select calculator_sales from calculators where year = 2000))*100/(select calculator_sales from calculators where year = 2000), 2) as Percentage_Change
+FROM calculators
+LIMIT 1;
+
+
+
+solution mySQL
+SELECT 
+    ROUND(((sales_2023.sales - sales_2000.sales) / sales_2000.sales) * 100,2) AS percentage_change
+FROM
+    (SELECT SUM(calculator_sales) AS sales FROM calculators WHERE year = 2000) AS sales_2000,
+    (SELECT SUM(calculator_sales) AS sales FROM calculators WHERE year = 2023) AS sales_2023;
+
+solution postgresql
+SELECT 
+    ROUND(((sales_2023.sales - sales_2000.sales) / sales_2000.sales) * 100,2) AS percentage_change
+FROM
+    (SELECT SUM(calculator_sales) AS sales FROM calculators WHERE year = 2000) AS sales_2000,
+    (SELECT SUM(calculator_sales) AS sales FROM calculators WHERE year = 2023) AS sales_2023;
+
+======================================================================================
++Margin Madness
+
+Ana started a new cheesecake company which now has a few orders completed!
+She would like to better understand how profitable she is on average for any given order.
+To help her calculate this, determine the order profit margin ( (order value - item cost) / order value)
+Then, average this value across all of her orders.
+Round the output to 1 decimal places, and append a percent sign (%) to the end (Ana doesn't want to have to do that later manually each time - I know....).
+
+
+my_sql
+
+SELECT concat(round(a.av,1), "%")  as avg_profit_margin
+FROM 
+  (select avg((order_value - item_cost)*100/order_value) as av from cheesecake_margins) as a
+;
+
+
+postgresql -> "%" interprets as column name
+
+SELECT round(a.av,1) || '%' as avg_profit_margin
+FROM 
+  (select avg((order_value - item_cost)*100/order_value) as av from cheesecake_margins) as a
+;
+
+
+
+# access datasets as pandas dataframes
+import pandas as pd;
+
+#cheesecake_margins.head()
+
+cheesecake_margins['val'] = (cheesecake_margins['order_value']-cheesecake_margins['item_cost'])*100/cheesecake_margins['order_value']
+
+val = cheesecake_margins['val'].mean().round(1)
+val_s = str(val)+'%'
+
+df = pd.DataFrame({'avg_profit_margin': [val_s]})
+df
+
+
+
+SOLUTION
+
+mysql
+SELECT CONCAT(ROUND(AVG((CAST(order_value AS FLOAT) - CAST(item_cost AS FLOAT)) / CAST(order_value AS FLOAT)* 100), 1), '%') AS avg_profit_margin
+FROM cheesecake_margins
+
+postgresql
+SELECT ROUND(AVG((order_value::NUMERIC - item_cost::NUMERIC) / order_value::NUMERIC) * 100, 1) || '%' AS avg_profit_margin
+FROM cheesecake_margins
+
+pandas
+
+import pandas as pd
+cheesecake_margins['profit_margin'] = (cheesecake_margins['order_value'] - cheesecake_margins['item_cost']) / cheesecake_margins['order_value'] * 100
+avg_profit_margin = str(round(cheesecake_margins['profit_margin'].mean(), 1)) + '%'
+result_df = pd.DataFrame({'avg_profit_margin': [avg_profit_margin]})
+
+result_df
+======================================================================================
++Carcinogens
+
+There's healthy food and then there's food that we are eating. Let's identify which of these products contain carcinogens (cancer causing substances).
+Write a query to list all products that contain at least two carcinogenic ingredients.
+The output should have just the Product_Name sorted alphabetically.
+
+
+
+products
+product_id	int
+product_name	text
+category	text
+
+
+ingredients
+ingredient_id	text
+ingredient_name	text
+is_carcinogenic	text
+product_id	int
+
+
+MYSQL & POSTGRE
+with two_ind as (
+select product_id, count(product_id) as cnt from ingredients 
+  where is_carcinogenic='Yes'
+  group by product_id
+)
+
+
+select product_name from products
+  where product_id in (select product_id from two_ind where cnt>=2)
+  order by product_name;
+
+
+SOLUTION
+
+import pandas as pd
+carcinogenic = ingredients[ingredients['is_carcinogenic'] == 'Yes']
+carcinogenic_count = carcinogenic.groupby('product_id').size().reset_index(name='carcinogenic_ingredients')
+carcinogenic_count = carcinogenic_count[carcinogenic_count['carcinogenic_ingredients'] >= 2]
+result = pd.merge(products, carcinogenic_count, left_on='product_id', right_on='product_id')
+result_product_names = result[['product_name']].sort_values('product_name')
+
+
+
+
+
+
+
+
+
+import pandas as pd;
+
+ingredients = ingredients[ingredients['is_carcinogenic']=='Yes']
+df_ing = ingredients.groupby('product_id').count()
+df_ing.reset_index()
+
+
+# access datasets as pandas dataframes
+import pandas as pd;
+
+#products.head()
+
+
+in = ingredients[ingredients['is_carcinogenic']=='Yes']
+#in_size = in.groupby("product_id").size()
+
+in.head()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# access datasets as pandas dataframes
+import pandas as pd;
+
+#products.head()
+
+ing = ingredients[ingredients['is_carcinogenic']=='Yes']
+ing_size = ing.groupby("product_id").size().reset_index()
+
+#ing_size.head()
+
+#m = pd.merge(ing_size, products, how='inner', on='product_id')
+
+m = ing_size.join(products, how='inner', on='product_id', lsuffix='_l', rsuffix='_r')
+m.rename(columns={0: 'cnt'}, inplace=True)
+
+m = m[m['cnt']>=2]['product_name'].reset_index()
+m.sort_values(by='product_name', inplace=True)
+m
+
+
+
+index	product_name
+0	Coca-Cola Can
+2	Organic Handmade Soap
+
+
+expected
+product_name
+Johnson's Baby Shampoo
+Lays Potato Chips
+
+======================================================================================
++LinkedIn Famous
+
+Write a query to determine the popularity of a post on LinkedIn
+
+Popularity is defined by number of actions (likes, comments, shares, etc.) divided by the number impressions the post received * 100.
+
+If the post receives a score higher than 1 it was very popular.
+
+Return all the post IDs and their popularity where the score is 1 or greater.
+
+Order popularity from highest to lowest.
+
+
+import pandas as pd;
+
+linkedin_posts['popularity'] = (linkedin_posts['actions']/linkedin_posts['impressions'])*100
+
+lp = linkedin_posts[linkedin_posts['popularity']>1]
+
+lp.sort_values(by='popularity', ascending=False, inplace=True)
+lp[['post_id', 'popularity']]
+
+
+
+SELECT post_id, (actions/impressions)*100 as popularity
+FROM linkedin_posts
+  where (actions/impressions)*100 >1
+  --popularity not known
+  --where popularity > 1  
+  order by popularity desc
+LIMIT 10;
+
+
+
+-- without casting to numeric returns popularity=0
+SELECT post_id, (actions::numeric/impressions)*100 as popularity
+FROM linkedin_posts
+  where (actions::numeric/impressions)*100 > 1
+  order by popularity desc
+LIMIT 10;
+
+
+======================================================================================
++Taxes
+
+It's everyone's favorite time of the year! Tax season!
+
+Let's help these business know how much taxes they owe for this year!
+
+Calculate the taxes owed by each company for the most recent fiscal year. The taxes owed can be calculated as (Taxable Income * Tax Rate).
+
+If a company doesn't have data for the most recent year they should not be included in the output.
+
+The output should have the columns Company_Name, Fiscal_Year, and Taxes_Owed, and should be ordered by Taxes_Owed in descending order.
+
+
+
+SELECT company_name, fiscal_year, taxable_income*tax_rate as Taxed_Owned
+FROM company_financials
+  where fiscal_year = (select max(fiscal_year) from company_financials)
+  order by Taxed_Owned desc
+;
+
+
+
+import pandas as pd;
+
+max_year = company_financials['fiscal_year'].max()
+company_financials_max_year = company_financials[company_financials['fiscal_year']==max_year]
+company_financials_max_year['Taxed_Owned'] = company_financials_max_year['taxable_income']*company_financials_max_year['tax_rate']
+
+company_financials_max_year = company_financials_max_year[['company_name', 'fiscal_year', 'Taxed_Owned']].sort_values(by='Taxed_Owned', ascending=False)
+
+
+
+======================================================================================
++Biggest Country Debts
+
+The world is taking on debt like there is no tomorrow, but which country is taking on the most?
+
+Write a query to find the top 3 countries with the largest national debt for the most recent year.
+
+The output should have the columns Country and National_Debt (round to the nearest whole number), and should be ordered by National_Debt in descending order.
+
+
+mysql
+SELECT country, round(national_debt, 0) as national_debt
+FROM global_debts
+  where year = (select max(year) from global_debts)
+  order by national_debt desc
+limit 3;
+
+
+postgersql
+SELECT country, round(national_debt::numeric, 0) as national_debt
+FROM global_debts
+  where year = (select max(year) from global_debts)
+  order by national_debt desc
+limit 3;
+
+
+
+# access datasets as pandas dataframes
+import pandas as pd;
+
+max_year = global_debts['year'].max()
+global_debts_max_year = global_debts[global_debts['year']==max_year]
+
+global_debts_max_year['national_debt'] = global_debts_max_year['national_debt'].round(0)
+global_debts_max_year.sort_values(by='national_debt', ascending=False, inplace=True)
+
+global_debts_max_year[['country', 'national_debt']].head(3)
+
+
+
+======================================================================================
++Gmail Users
+
+
+Identify all of the customers that use gmail as their email provider.
+
+Provide their customer_id, name, and email.
+
+Order the output by customer_id in ascending order.
+
+SELECT customer_id, name, email
+FROM gmail_users
+  where email like '%@gmail.com'
+  order by customer_id
+;
+
+import pandas as pd;
+gmail_users['gmail'] = gmail_users['email'].str.contains('gmail.com')
+gmail_users_g = gmail_users[gmail_users['gmail']==True]
+gmail_users_g.sort_values(by='customer_id', ascending=True, inplace=True)
+gmail_users_g[['customer_id', 'name', 'email']]
+
+
+solutiongmail_users[gmail_users['email'].str.contains('gmail', case=False, na=False)][['customer_id', 'name', 'email']].sort_values(by='customer_id', ascending=True).reset_index(drop=True)
+
+
+
+
+======================================================================================
+Help Desk Manager
+
+James is a Help Desk Manager in their IT Department. He wants to know the resolution rates for each of his employees.
+Each call the help desk receives is either marked as "Y" for resolved or "N" for not resolved.
+Calculate each employees percentage of calls resolved compared to all their calls.
+Output the name of the employee and their resolution rate. Order on their name alphabetically.
+
+
+
+
+import pandas as pd;
+
+dfY = help_desk[help_desk['call_outcome']=='Y']
+dfN = help_desk[help_desk['call_outcome']=='N']
+
+dfY_cnt = dfY.groupby('employee_name').size().reset_index(name='POS')
+dfN_cnt = dfN.groupby('employee_name').size().reset_index(name='NEG')
+
+result = pd.merge(dfY_cnt, dfN_cnt, left_on='employee_name', right_on='employee_name')
+#result_product_names = result[['product_name']].sort_values('product_name')
+result['outcome'] = (result['POS'])*100/(result['POS']+result['NEG'])
+result.sort_values('employee_name', inplace=True)
+
+result[['employee_name', 'outcome']]
+
+
+SOLUTION
+import pandas as pd
+
+resolution_rate = help_desk.groupby('employee_name')['call_outcome'].apply(
+    lambda x: (x == 'Y').mean() * 100
+).reset_index(name='Resolution_Rate')
+
+resolution_rate_sorted = resolution_rate.sort_values(by='employee_name')
+
+
+
+
+
+======================================================================================
++Keep it Hush Hush
+
+Jimmy runs an illegal business in the undergrounds of New York City. He wants to look into some of his data, but of course doesn't want to share what he is selling so he keeps it pretty generic.
+Here's what he wants:
+Fill in the missing values in the Units_Sold column with the average units sold.
+Fill in the missing values in the Profit column with 0s.
+
+
+SELECT sale_id, product_name,
+  CASE when units_sold is null then (select avg(units_sold) from sales)
+  else units_sold
+  end as units_sold,
+  case when profit is null then 0
+  else profit
+  end as profit
+FROM sales;
+
+
+
+
+
+import pandas as pd;
+
+sales['units_sold'] = sales['units_sold'].fillna(sales['units_sold'].mean())
+sales['profit'] = sales['profit'].fillna(0)
+
+sales
+
+======================================================================================
++Must Buy it All
+
+A company is about to launch a new product and wants to estimate how many current customers will buy their new product.
+To do this, they want to identify all of the past customers who have bought all of their products.
+They currently only have 4 products.
+Write a query to identify customer_IDs that have bought all of their current products.
+Note: If a customer buys many of the same product that still only counts as buying one of their products.
+
+
+SELECT customer_id
+FROM purchases
+  group by customer_id
+  having count(distinct(product_ID))=4
+LIMIT 10;
+
+
+
+import pandas as pd;
+
+p = purchases.groupby('customer_id')['product_id'].nunique().reset_index()
+p = p[p['product_id']==4]
+p[['customer_id']]
+
+
+SOLUTION
+import pandas as pd
+
+product_ids = [1, 2, 3, 4]
+total_products = len(product_ids)
+
+filtered_df = purchases[purchases['product_id'].isin(product_ids)]
+customer_product_counts = filtered_df.groupby('customer_id')['product_id'].nunique().reset_index()
+
+customer_product_counts[customer_product_counts['product_id'] == total_products][['customer_id']]
+
+
+
+SELECT customer_id
+FROM purchases
+GROUP BY customer_id
+HAVING COUNT(DISTINCT product_id) = 4;
+
+
+======================================================================================
++Unions
+
+Write a query to combine these 2 tables.
+
+Output should include only the Medication Name and Recommended Dosage.
+
+Do not remove duplicates if there are any.
+
+Output should only be those 2 columns. Order output on medication alphabetically.
+
+
+
+SELECT i.medication, i.rec_dosage
+FROM medication_information i
+  union all
+SELECT m.medication_name, m.recommended_dosage
+FROM med_list m
+order by medication asc
+;
+
+
+
+
+import pandas as pd;
+
+med_list.columns = ['medication','rec_dosage']
+new_df = pd.concat([medication_information, med_list], axis=0)
+new_df.sort_values(by='medication', inplace=True)
+new_df[['medication', 'rec_dosage']]
+
+
+SOLUTION
+import pandas as pd
+
+med_list = med_list.rename(columns={'medication_name': 'medication', 'recommended_dosage': 'rec_dosage'})
+
+combined_meds = pd.concat([
+    med_list[['medication', 'rec_dosage']],
+    medication_information[['medication', 'rec_dosage']]
+])
+
+combined_meds.sort_values(by='medication')
+
+
+
+
+
+
+======================================================================================
++Holy Matrimony
+
+A couple was to be married and wanted to bring together their finances.
+The wife wanted to only include purchases from 1/1/2024 and before because she made some large, embarrassing purchases after that.
+The husband wanted to remove anything that included "Gambling" in his purchases.
+Combine their purchases together based on those criteria.
+Include all columns in the output and order on purchase_date and purchase_id descending.
+
+
+
+import pandas as pd;
+
+w_p = wife_purchases[wife_purchases['purchase_date']<='2024-01-01']
+h_p = husband_purchases[~(husband_purchases['description'].str.contains('Gambling'))]
+
+new_df = pd.concat([w_p, h_p]).sort_values(by=['purchase_date','purchase_id'], ascending=[False,False])
+
+
+
+SELECT *
+FROM wife_purchases
+  where purchase_date<='2024-01-01'
+union ALL
+select *
+from husband_purchases
+where description not like '%Gambling%'
+order by purchase_date desc, purchase_id desc;
+
+
+
+======================================================================================
+Traffic Control
+
+
+You were hired by a global airline to get all of their data into one place. Right now it's all over and isn't really usable.
+Write a query to combine the flight records from both tables into a single list.
+For the International_Flights table, only include flights from a specific international zone: ‘Zone A’.
+Ensure that the columns match in both select statements and that the final output has the columns Flight_ID, Airline, Departure_City, Arrival_City, and Passenger_Count.
+Order the output on Flight_ID from smallest to largest.
+
+
+SELECT *
+FROM domestic_flights
+union ALL
+select flight_number, carrier, origin_city, destination_city, passenger_total
+from international_flights
+where international_zone like 'Zone A'
+order by flight_id;
+
+
+
+# access datasets as pandas dataframes
+import pandas as pd;
+
+
+i_f = international_flights[international_flights['international_zone']=='Zone A']
+i_f = i_f.rename(columns={'flight_number':'flight_id', 'carrier':'airline', 'origin_city':'departure_city', 'destination_city':'arrival_city', 'passenger_total':'passenger_count'})
+
+df = pd.concat([
+  domestic_flights[['flight_id', 'airline', 'departure_city', 'arrival_city', 'passenger_count']],
+  i_f[['flight_id', 'airline', 'departure_city', 'arrival_city', 'passenger_count']]
+])
+
+df = df.sort_values(by='flight_id')
+df
+======================================================================================
+
+======================================================================================
+
+
+======================================================================================
+
+
+======================================================================================
+
+======================================================================================
+
+
+======================================================================================
+
+
+======================================================================================
