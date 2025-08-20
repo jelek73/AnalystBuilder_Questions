@@ -1,0 +1,1251 @@
+Baseball Scouts
+mySQL
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Snack Attack Stats
+
+Maribel is doing a data analysis consulting project for Fitness Fuel, a gym known not only for its workouts but also for the meals, supplements, and snacks it offers. The owner has asked Maribel to help identify the most successful products sold at the gym's shop.
+
+To support demand forecasting and inventory management, Maribel has been tasked with analyzing historical sales data and returning the top 5 items based on total sales across all time.
+
+Return the product name and its total sales, and ensure the results are ordered by total sales in descending order.
+
+
+SELECT product_name, total_sales
+FROM sales_summary
+  order by total_sales desc
+LIMIT 5;
+
+# access datasets as pandas dataframes
+import pandas as pd;
+sales_summary.sort_values(by = "total_sales", ascending=False, inplace=True)
+sales_summary[['product_name', 'total_sales']].head()
+
+======================================================================================
+Grant Money
+
+Samantha has been hired by a non-profit organization to apply for grants. She has been offered a fixed salary of $30,000, plus a commission of 5% on all the grant money she successfully secures for the organization.
+
+Write a query to calculate Samantha’s total earnings based on the grants she has brought in.
+
+The output should have a single column Total_Earnings which is the sum of her fixed salary and her commission from the total grants acquired.
+
+
+# access datasets as pandas dataframes
+import pandas as pd;
+grant_money['commission'] = 0.05 * grant_money['amount']
+total = 30000 + sum(grant_money['commission'])
+print(total)
+#grant_money.head()
+ret = pd.DataFrame({'Total_Earnings':[total]})
+ret.head()
+
+
+SELECT 30000+sum(0.05*amount) as Total_earnings
+FROM grant_money
+LIMIT 10;
+
+======================================================================================
+Uber High and Low
+
+Find all Uber Drivers who earn 10k or less per year. Also find the Drivers who earn more than 65k per year.
+
+Output should include all columns, ordered on income from high to low.
+
+
+SELECT *
+FROM uber_income
+  where income <= 10000 or income > 65000
+  order by income desc
+LIMIT 10;
+
+
+
+
+
+# access datasets as pandas dataframes
+import pandas as pd;
+
+#uber_income = uber_income[(uber_income['income']<=10000 | uber_income['income']>65000)]
+uber_income_new = uber_income[(uber_income['income']<=10000) | (uber_income['income']>65000)]
+
+uber_income_new.sort_values(by="income", ascending=False, inplace=True)
+uber_income_new
+======================================================================================
+Unique
+
+Write a query to select only the unique values in the Customer_ID column.
+Order the output alphabetically.
+
+SELECT DISTINCT customer_id
+FROM transactions
+  order by customer_id 
+;
+
+
+import pandas as pd;
+transactions_new = pd.DataFrame({'customer_id':transactions['customer_id'].unique()})
+transactions_new.sort_values(by='customer_id', ascending=True, inplace=True)
+transactions_new
+
+======================================================================================
+Perfect Data Analyst
+
+Return all the candidate IDs that have problem solving skills, SQL experience, knows Python or R, and has domain knowledge.
+Order output on IDs from smallest to largest.
+
+
+SELECT candidate_id
+FROM candidates
+    WHERE problem_solving = 'X' and sql_experience = 'X' and (python = 'X' or r_programming = 'X') and domain_knowledge = 'X'
+order by candidate_id asc;
+
+
+
+# access datasets as pandas dataframes
+import pandas as pd;
+
+df = pd.DataFrame({"candidate_id":candidates['candidate_id'][
+                   (candidates['problem_solving']=='X') &
+                   (candidates['sql_experience']=='X') &
+                   (candidates['domain_knowledge']=='X') &
+                   ((candidates['python']=='X') | (candidates['r_programming']=='X'))]})
+
+df.sort_values(by='candidate_id', ascending=True, inplace=True)
+df
+======================================================================================
+Market Caps
+
+Write a query to calculate the market capitalization for each company listed in the dataset.
+
+The market capitalization is calculated as the product of Share_Price and Shares_Outstanding (rounded to 2 decimal places).
+
+The output should have the columns Company_Name, Stock_Symbol, and Market_Capitalization, and should be ordered by Market_Capitalization in descending order.
+
+
+# access datasets as pandas dataframes
+import pandas as pd;
+
+companies['Market_Capitalization'] = (companies['share_price']*companies['shares_outstanding']).round(2)
+
+companies.sort_values(by='Market_Capitalization', ascending=False, inplace=True)
+companies[['company_name', 'stock_symbol', 'Market_Capitalization']]
+
+
+
+postgresql
+SELECT company_name, stock_symbol, round((share_price*shares_outstanding)::numeric, 2) as Market_Capitalization
+FROM companies
+  order by Market_Capitalization desc;
+  
+  
+mysql
+SELECT company_name, stock_symbol, round((share_price*shares_outstanding), 2) as Market_Capitalization
+FROM companies
+  order by Market_Capitalization desc;  
+  
+======================================================================================
+Fire Them!
+
+It's been a tough year and the CEO has tasked you to trim the low performers so they can save face with the stakeholders. It's just good business.
+
+A low performer is someone who was given a rating of 5 or less in their end of year review and has completed less than 75% of the tasks assigned to them.
+
+Return the names of the low performers in the output (and hope your name isn't on the list).
+
+Order output alphabetically.
+
+
+postgresql
+SELECT name
+FROM employee_info
+  where end_of_year_review_rating<=5 and (tasks_completed/tasks_assigned::float)<0.75
+order by name;
+
+
+mysql
+select name
+FROM employee_info
+  where end_of_year_review_rating<=5 and (tasks_completed/tasks_assigned)<0.75
+order by name;
+
+
+
+# access datasets as pandas dataframes
+import pandas as pd;
+
+employee_info_f = employee_info[(employee_info['end_of_year_review_rating']<=5) & ((employee_info['tasks_completed']/employee_info['tasks_assigned'])<0.75)]
+
+employee_info_f.sort_values(by='name', ascending=True, inplace=True)
+employee_info_f[['name']]
+
+name
+Bailey Banks
+Nolan Nunez
+
+
+
+#but !!!
+employee_info_f['name']
+
+1     Bailey Banks
+13     Nolan Nunez
+Name: name, dtype: object
+
+
+======================================================================================
+Costco Rotisserie Loss
+
+Costco is known for their rotisserie chickens they sell, not just because they are delicious, but because they are a loss leader in this area.
+
+This means they actually lose money in selling the chickens, but they are okay with this because they make up for that in other areas.
+
+Using the sales table, calculate how much money they have lost on their rotisserie chickens this year. Round to the nearest whole number.
+
+
+
+# access datasets as pandas dataframes
+import pandas as pd;
+print(round(sum(sales['lost_revenue_millions'])))
+#sales.head()
+
+
+SELECT round(sum(lost_revenue_millions))
+FROM sales
+LIMIT 10;
+
+======================================================================================
+Baseball Scouts
+
+Scouts often go to Amateur Baseball games to find potential players to bring up to the big leagues. They want to categorize the players to determine what skill level they're currently at.
+
+If a player has a batting average of .38 or higher they are a "Great Hitter". If a player has a batting average between .27 and .37 they're "Average". Anything below a .27 is "Below Average"
+
+Return each players ID, Batting Average, and skill level as "skill_level".
+
+
+
+mySQL ->
+0.38 wyswietla Average ???
+BAD!!!
+SELECT player_id, batting_average, 
+  case 
+    when batting_average >=0.38 then 'Great Hitter'
+    when (batting_average >= 0.27 and batting_average<0.38) then 'Average'
+    else 'Below Average'
+  END
+  as skill_level
+FROM players;
+
+
+!!! GOOD
+chage >=0.38 - > >0.37
+SELECT player_id, batting_average, 
+  case 
+    when batting_average >0.37 then 'Great Hitter'
+    when (batting_average >= 0.27 and batting_average<=0.37) then 'Average'
+    else 'Below Average'
+  END
+  as skill_level
+FROM players;
+
+
+
+
+
+postgesql
+
+SELECT player_id, batting_average, 
+  case 
+    when batting_average >=0.38 then 'Great Hitter'
+    when (batting_average >= 0.27 and batting_average<0.38) then 'Average'
+    else 'Below Average'
+  END
+  as skill_level
+FROM players;
+
+
+
+# access datasets as pandas dataframes
+import pandas as pd;
+
+def calculate_skill(row):
+  if row['batting_average']>=0.38:
+    return "Great Hitter"
+  elif row['batting_average']<0.27:
+    return "Below Average"
+  else:
+    return "Average"
+
+players['skill_level'] = players.apply(calculate_skill, axis=1)
+
+players
+
+
+
+
+###
+update column conditionally
+
+
+df = pd.DataFrame({'A': [1, 2, 3, 4, 5], 'B': [6, 7, 8, 9, 10]})
+df['New_Column'] = np.where(df['A'] > 3, 'High', 'Low')
+print(df)
+
+
+df = pd.DataFrame({'Score': [75, 92, 60, 88, 55]})
+conditions = [
+    (df['Score'] >= 90),
+    (df['Score'] >= 70) & (df['Score'] < 90),
+    (df['Score'] < 70)
+]
+values = ['Excellent', 'Good', 'Needs Improvement']
+df['Grade'] = np.select(conditions, values, default='Unknown') # default handles cases not covered by conditions
+print(df)
+
+df = pd.DataFrame({'Value': [10, 25, 5, 30, 15]})
+df['Category'] = 'Medium' # Initialize with a default value
+df.loc[df['Value'] > 20, 'Category'] = 'High'
+df.loc[df['Value'] < 10, 'Category'] = 'Low'
+print(df)
+
+
+
+
+
+import pandas as pd
+
+df = pd.DataFrame({'X': [10, 20, 30], 'Y': [5, 15, 25]})
+
+def calculate_status(row):
+    if row['X'] > row['Y'] * 2:
+        return 'Dominant X'
+    elif row['Y'] > row['X'] * 1.5:
+        return 'Dominant Y'
+    else:
+        return 'Balanced'
+
+df['Status'] = df.apply(calculate_status, axis=1) # axis=1 applies the function to each row
+print(df)
+
+
+
+
+======================================================================================
+Web Traffic
+
+Analyst Builder monitors its website's daily visitor count, although certain individuals may access the site multiple times within a single day.
+
+Let's determine the count of distinct visitors per day.
+
+Write a query to calculate the unique website visitors count for each day.
+
+Arrange the results by Date, starting from the earliest day to the latest.
+
+
+SELECT date_visited, count(distinct visitor_id)
+FROM web_traffic
+  group by date_visited
+  order by date_visited asc;
+  
+  
+import pandas as pd;
+
+#web_traffic.groupby('date_visited')['visitor_id'].unique().apply(len)
+wt = web_traffic.groupby('date_visited')['visitor_id'].nunique()
+
+wt = wt.reset_index()
+wt.sort_values(by="date_visited", inplace=True)
+wt.head()
+
+======================================================================================
+Football Perfection
+
+American Football is a thing of beauty, but some teams fly above the rest.
+Identify the Football teams that scored over 400 points and had 80 or less fouls last season.
+
+
+
+import pandas as pd;
+football_new = football[(football['points_scored']>400) & (football['penalties']<=80)]
+football_new[['team']]
+
+
+SELECT team
+FROM football
+  where points_scored>400 and penalties<=80;
+======================================================================================
+Car Failure
+
+Cars need to be inspected every year in order to pass inspection and be street legal. If a car has any critical issues it will fail inspection or if it has more than 3 minor issues it will also fail.
+
+Write a query to identify all of the cars that passed inspection.
+
+Output should include the owner name and vehicle name. Order by the owner name alphabetically.
+
+
+
+SELECT owner_name, vehicle
+FROM inspections
+where critical_issues==0 and minor_issues<=3
+  order by owner_name asc;
+  
+  
+import pandas as pd;
+good = inspections[(inspections['critical_issues']==0) & (inspections['minor_issues']<=3)]
+good.sort_values(by='owner_name', ascending=True, inplace=True)
+good[['owner_name', 'vehicle']]
+
+  
+======================================================================================
+Electric Bike Replacement
+
+After about 10,000 miles, Electric bike batteries begin to degrade and need to be replaced.
+
+Write a query to determine the amount of bikes that currently need to be replaced.
+
+
+import pandas as pd;
+bikes2 = len(bikes[bikes['miles']>10000])
+bikes2
+
+
+SELECT count(*)
+FROM bikes
+  where miles>10000
+LIMIT 10;
+
+in posgre result column name = count
+in mysql = count(*)
+
+======================================================================================
+Men vs Women
+
+Write a query to determine the Average Purchase price for Males and Females.
+Round to 2 decimal places and order by Gender.
+
+mysql - column name 'round(avg(total_purchase), 2)'
+SELECT gender, round(avg(total_purchase), 2)
+FROM purchases
+  group by gender
+  order by gender
+LIMIT 10;
+
+
+postgresql - column name range
+
+SELECT gender, 'round(avg(total_purchase), 2)'
+FROM purchases
+  group by gender
+  order by gender
+LIMIT 10;
+
+
+
+import pandas as pd;
+
+p_avg = purchases.groupby('gender')['total_purchase'].mean()
+
+#purchases.head()
+#convert from GroupBy object to DF
+p_avg = p_avg.reset_index()
+p_avg['total_purchase'] = p_avg['total_purchase'].round(2)
+p_avg.sort_values(by='gender', inplace=True)
+p_avg
+
+
+======================================================================================
+Homes Built
+
+Select all homes that were built between 2012 and 2017.
+Return only the address for that home.
+
+
+
+import pandas as pd;
+
+h = homes[(homes['year']>=2012) & (homes['year']<=2017)]
+
+h[['address']]
+
+
+
+SELECT address
+FROM homes
+  where year between 2012 and 2017
+LIMIT 10;
+
+
+
+======================================================================================
+Sandwich Generation
+
+Yan is a sandwich enthusiast and is determined to try every combination of sandwich possible. He wants to start with every combination of bread and meats and then move on from there, but he wants to do it in a systematic way.
+
+Below we have 2 tables, bread and meats
+
+Output every possible combination of bread and meats to help Yan in his endeavors.
+
+Order by the bread and then meat alphabetically. This is what Yan prefers.
+
+
+
+SELECT b.bread_name, m.meat_name
+FROM bread_table b, meat_table m
+  order by b.bread_name asc, m.meat_name asc;
+  
+  
+import pandas as pd;
+newdf = pd.merge(bread_table[['bread_name']], meat_table[['meat_name']], how="cross")
+newdf.sort_values(by=['bread_name', 'meat_name'], ascending=[True, True], inplace=True)
+newdf
+#newdf.head()  
+
+======================================================================================
+Obesity
+
+If a patient has a BMI of 30 or over they are considered obese.
+The calculation for BMI is as follows:
+(Formula: weight (lb) / [height (in)]^2 x 703)
+Find the patients who are considered "obese" and provide the patient ID and their BMI. Round BMI to 1 decimal point.
+
+import pandas as pd;
+patients['bmi'] = (patients['weight_pounds']/(patients['height_inches']*patients['height_inches'])*703).round(1)
+p2 = patients[patients['bmi']>=30][['patient_id','bmi']]
+p2
+
+
+postgresql
+SELECT patient_id, round((weight_pounds::numeric/(height_inches*height_inches))*703, 1) as bmi
+---SELECT patient_id, round((weight_pounds/(height_inches*height_inches))*703, 1) as bmi
+FROM patients
+  where round((weight_pounds::numeric/(height_inches*height_inches))*703, 1)>=30
+  ---where bmi>=30
+LIMIT 10;
+
+
+mysql
+SELECT patient_id, round((weight_pounds/(height_inches*height_inches))*703,1) as bmi
+#SELECT patient_id, round((weight_pounds/(height_inches*height_inches))*703, 1) as bmi
+FROM patients
+  where round((weight_pounds/(height_inches*height_inches))*703, 1)>=30
+  #where bmi>=30
+LIMIT 10;
+
+
+Important considerations:
+Remember that aliases are temporary and exist only for the duration of the query.
+For filtering on derived columns (expressions), using a subquery or CTE often provides a more structured and readable solution compared to repeating complex expressions in the WHERE clause. 
+
+
+#using CTE
+with B AS (
+
+SELECT patient_id, round((weight_pounds/(height_inches*height_inches))*703,1) as bmi
+FROM patients
+)
+
+select * from B
+  where bmi>=30;
+
+======================================================================================
+Area Code
+
+Write a query to return all of the phone numbers that have an area code of 701 (this means the phone numbers begin with 701)
+
+SELECT *
+FROM phone_numbers
+  where substring(numbers, 1, 3)=='701';
+  
+  
+import pandas as pd;
+pn = phone_numbers[(phone_numbers['numbers'].str.startswith('701'))]
+pn
+
+======================================================================================
+On The Way Out
+
+Herschel's Manufacturing Plant has hit some hard times with the economy and unfortunately they need to let some people go.
+
+They figure the younger employees need their jobs more as they are growing families so they decide to let go of their 3 oldest employees. They have more experience and will be able to land on their feet easier (and they had to pay them more).
+
+Write a query to identify the ids of the three oldest employees.
+
+Order output from oldest to youngest.
+
+
+import pandas as pd;
+employees['birth_date'] = pd.to_datetime(employees['birth_date'])
+employees.sort_values(by='birth_date', ascending=True, inplace=True)
+employees[['employee_id']].head(3)
+
+
+SELECT employee_id
+FROM employees
+  order by birth_date
+LIMIT 3;
+
+======================================================================================
+Animals
+
+Combine these two tables so the output has all the animals, regions, and average weights from both tables in a single output.
+
+Remove any duplicates if there are any and order by animal name alphabetically.
+
+
+
+SELECT animal, region, average_weight
+FROM animals_secondary
+UNION
+SELECT animal, region, average_weight
+FROM animals_main
+  order by animal;
+
+
+import pandas as pd;
+
+newDF = pd.concat([animals_secondary, animals_main])
+newDF.drop_duplicates()
+newDF.sort_values(by='animal', inplace =True)
+newDF
+
+======================================================================================
+Movie Theater
+
+Select customers IDs who bought "M&Ms", "Snickers", or "Twizzlers".
+
+
+import pandas as pd;
+#customers.head()
+
+customers[(customers['purchased_items']=='M&Ms') | (customers['purchased_items']=='Snickers') | (customers['purchased_items']=='Twizzlers')][['customer_id']]
+
+
+SELECT customer_id
+FROM customers
+  where purchased_items in ('M&Ms','Snickers','Twizzlers')
+LIMIT 10;
+
+======================================================================================
+Chocolate
+
+I love chocolate and only want delicious baked goods that have chocolate in them!
+Write a Query to return bakery items that contain the word "Chocolate".
+
+
+
+mysql
+
+SELECT *
+FROM bakery_items
+  where product_name like "%Chocolate%"
+LIMIT 10;
+
+
+postgresql & mysql
+SELECT *
+FROM bakery_items
+  where product_name LIKE '%Chocolate%'
+LIMIT 10;
+
+
+import pandas as pd;
+bi = bakery_items[(bakery_items['product_name'].str.contains('Chocolate'))]
+bi
+
+
+======================================================================================
+Ice Cream Popularity
+
+The National Ice Cream Association recently released their Ranking for Ice Cream flavors for 2023.
+
+One disgruntled ice cream lover was not happy with the official rankings and decided to create his own community sourced rankings.
+
+He wanted to send the ice cream flavors that the community ranked higher than the judges to hopefully persuade them to raise their scores.
+
+Write a query to return ice cream flavors that were ranked higher by the community than the official ratings.
+
+Order the flavors alphabetically.
+
+
+import pandas as pd;
+ice_cream[(ice_cream['community_rating']>ice_cream['official_rating'])][['flavor']].sort_values(by='flavor')
+
+
+SELECT flavor
+FROM ice_cream
+  where community_rating>official_rating
+  order by flavor
+LIMIT 10;
+======================================================================================
+Best Classes
+
+Write a query to determine which classes have the highest average grade.
+Output the class and average grade.
+Order average grade from highest to lowest.
+
+SELECT class, avg(grade) as avg
+FROM classes
+  group by class
+  order by avg desc;
+  
+import pandas as pd;
+
+g = classes.groupby('class')['grade'].mean()
+g = g.reset_index()
+g.sort_values(by='grade', ascending=False, inplace=True)
+g  
+======================================================================================
+Device First Used
+
+Write a query to return the device IDs that play League of Legends and include in the first time that device played that game in your output.
+Order by the oldest to newest time played.
+
+SOLUTION 
+mySQL
+SELECT device_id, MIN(date_played) AS earliest_date
+FROM devices
+WHERE game = 'League of Legends'
+GROUP BY device_id
+ORDER BY earliest_date ASC;
+
+postgresql
+SELECT device_id, MIN(date_played) AS earliest_date
+FROM devices
+WHERE game = 'League of Legends'
+GROUP BY device_id
+ORDER BY earliest_date ASC;
+
+pandas
+import pandas as pd
+devices['date_played'] = pd.to_datetime(devices['date_played'])
+league_of_legends = devices[devices['game'] == 'League of Legends']
+result = league_of_legends.groupby('device_id')['date_played'].min().reset_index()
+result
+
+
+GJ mySQL
+SELECT device_id, min(date_played)
+FROM devices
+  WHERE game = 'League of Legends'
+  group by device_id
+  order by date_played asc
+LIMIT 10;
+
+
+pandas
+
+import pandas as pd;
+d1 = devices[(devices['game'] == 'League of Legends')].groupby('device_id')['date_played'].min().reset_index()
+d1.head()
+
+
+
+with correct_game as(
+
+select * from devices 
+where game = 'Leagues of Legends';
+
+)
+
+SELECT d.device_id, d.date_played
+FROM correct_game d
+  WHERE d.date_played = (select min(d2.date_played) 
+                                                      from devices d2 
+                                                      where d.device_id = d2.device_id)
+  order by d.date_played asc
+LIMIT 10;
+
+
+
+
+
+
+
+WITH oldest AS 
+     ( SELECT device_id,
+              date_played,
+              game,
+              ROW_NUMBER()
+                OVER(PARTITION BY device_id
+                         ORDER BY date_played ASC) AS ranking 
+         FROM devices )
+  
+SELECT *
+  FROM oldest
+  
+ WHERE ranking = 1
+ 
+device_id	date_played	game	ranking
+1	2019-02-16	League of Legends	1
+2	2019-05-04	Dota2	1
+3	2019-06-15	Dota2	1 
+ 
+
+
+
+
+
+
+
+
+
+select *
+from your_table x
+Where created_at = (
+				select max(created_at)
+				from your_table y
+				where y.user_no = x.user_no
+)
+
+
+
+
+
+WITH latest AS 
+     ( SELECT id
+            , data
+            , user_no
+            , created_at
+            , ROW_NUMBER()
+                OVER(PARTITION BY user_id
+                         ORDER BY created_at DESC) AS rn 
+         FROM yourtable )
+SELECT *
+  FROM latest
+ WHERE rn = 1
+ 
+ 
+ 
+
+??
+SELECT ID, Person, MeetingDate
+FROM
+(
+    SELECT
+        ID,
+        Person,
+        MeetingDate,
+        ROW_NUMBER() OVER (PARTITION BY Person ORDER BY MeetingDate DESC) AS SortId
+    FROM MyTable
+) AS Subquery
+WHERE SortId = 1
+
+
+
+???
+WITH CTE_MyTable_Sorted AS
+(
+    SELECT
+        ID,
+        Person,
+        MeetingDate,
+        ROW_NUMBER() OVER (PARTITION BY Person ORDER BY MeetingDate DESC) AS SortId
+    FROM MyTable
+)
+
+SELECT ID, Person, MeetingDate
+FROM CTE_MyTable_Sorted
+WHERE SortId = 1
+
+
+--aggregate + CTE
+;WITH cOldest AS
+(
+    SELECT name, MIN(dateOfBirth) AS MinDOB FROM @Test GROUP BY name
+)
+SELECT
+    T.*
+FROM
+    @Test T
+    JOIN
+    cOldest C ON T.name = C.name AND T.dateOfBirth = C.MinDOB
+ORDER BY
+    T.ID
+
+--aggregate + derived table
+SELECT
+    T.*
+FROM
+    @Test T
+    JOIN
+    (
+    SELECT name, MIN(dateOfBirth) AS MinDOB FROM @Test GROUP BY name
+    ) C ON T.name = C.name AND T.dateOfBirth = C.MinDOB
+ORDER BY
+    T.ID
+
+--ranking + CTE
+;WITH cOldest AS
+(
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY name ORDER BY dateOfBirth) AS rnDOB FROM @Test
+)
+SELECT
+    C.*
+FROM
+    cOldest C
+WHERE
+    C.rnDOB = 1
+ORDER BY
+    C.ID
+
+--ranking + derived table
+SELECT
+    C.*
+FROM
+    (SELECT *, ROW_NUMBER() OVER (PARTITION BY name ORDER BY dateOfBirth) AS rnDOB FROM @Test) C
+WHERE
+    C.rnDOB = 1
+ORDER BY
+    C.ID
+
+======================================================================================
+Apply Discount
+
+A Computer store is offering a 25% discount for all new customers over the age of 65 or customers that spend more than $200 on their first purchase.
+
+The owner wants to know how many customers received that discount since they started the promotion.
+
+Write a query to see how many customers received that discount.
+
+
+import pandas as pd;
+cust = customers[(customers['age']>=65)|(customers['total_purchase']>200)]
+len(cust)
+
+SELECT count(*)
+FROM customers
+  where age>=65 or total_purchase>200
+LIMIT 10;
+
+
+======================================================================================
+Big Countries
+
+A country is big if:
+it has an area of at least three million (i.e., 3000000 km2), or
+it has a population of at least one hundred million (i.e., 100,000,000).
+Write a query to report the name, population, and area of the big countries.
+Return the result table by country alphabetically.
+
+
+import pandas as pd;
+countries = countries[(countries['square_kilometers']>=3000000)|(countries['population']>=100000000)]
+countries.sort_values(by='country', ascending=True, inplace=True)
+countries[['country', 'square_kilometers', 'population']]
+
+
+SELECT country, square_kilometers, population
+FROM countries
+  WHERE square_kilometers>=3000000 or population>=100000000
+  order by country ASC
+LIMIT 10;
+
+
+======================================================================================
+Profit Margin
+
+Determine the profit margin for each product.
+The profit margin is derived by subtracting the Purchase Price from the Sale Price and then applying a 7% tax on that amount.
+Present the product name along with its corresponding profit (round to 2 decimal places).
+Order products by largest profit to smallest and products alphabetically.
+
+postgresql
+SELECT product_name,
+  round((sales_price-purchase_price)::numeric*0.93,2) as profit
+FROM products
+  order by profit desc, product_name asc;
+  
+mySQL
+SELECT product_name,
+  round((sales_price-purchase_price)*0.93,2) as profit
+FROM products
+  order by profit desc, product_name asc;
+
+
+
+import pandas as pd;
+products['profit'] = ((products['sales_price']-products['purchase_price'])*.93).round(2)
+products.sort_values(by=['profit', 'product_name'], ascending=[False,True], inplace=True)
+products[['product_name', 'profit']]
+======================================================================================
+Low Quality YouTube Video
+
+Write a query to report the IDs of low quality YouTube videos.
+A video is considered low quality if the like percentage of the video (number of likes divided by the total number of votes) is less than 55%.
+Return the result table ordered by ID in ascending order.
+
+
+import pandas as pd;
+youtube_videos['low_q'] = (youtube_videos['thumbs_up']/(youtube_videos['thumbs_up']+youtube_videos['thumbs_down']))
+yt = youtube_videos[youtube_videos['low_q']<0.55].sort_values(by='video_id')
+yt[['video_id']]
+
+
+
+mysql
+SELECT video_id
+FROM youtube_videos
+where (thumbs_up/(thumbs_up+thumbs_down))<0.55
+  order by video_id ASC
+LIMIT 10;
+
+postgresql
+SELECT video_id
+FROM youtube_videos
+where (thumbs_up::NUMERIC/(thumbs_up+thumbs_down))<0.55
+  order by video_id ASC
+
+
+======================================================================================
+Million Dollar Store
+
+Write a query that returns all of the stores whose average yearly revenue is greater than one million dollars.
+Output the store ID and average revenue. Round the average to 2 decimal places.
+Order by store ID.
+
+
+!!!aggregation function in where not allowwed 
+!!! use having
+
+mysql
+SELECT store_id, round(avg(revenue),2) as ar
+FROM stores
+  group by store_id
+  having ar>1000000
+  order by store_id;
+  
+  
+postgresql
+SELECT store_id, round(avg(revenue),2) as ar
+FROM stores
+  group by store_id
+  having avg(revenue)>1000000
+  order by store_id;
+
+
+
+import pandas as pd;
+st = stores.groupby('store_id')['revenue'].mean().round(2).reset_index()
+st[(st['revenue']>1000000)]
+
+
+
+======================================================================================
+Medium Sized Countries
+
+Identify all of the countries that have populations between 50 million and 100 million.
+Provide the country and population in the output from smallest to largest population.
+
+
+
+import pandas as pd;
+cts = country[(country['population']>=50000000)&(country['population']<=100000000)]
+cts.sort_values(by='population', ascending=True, inplace=True)
+cts[['country', 'population']]
+
+
+SELECT country, population
+FROM country
+  where population between 50000000 and 100000000
+  order by population ASC;
+  
+  
+======================================================================================
+Heart Attack Risk
+
+Dr. Obrien has seen an uptick in heart attacks for his patients over the past few months. He has been noticing some trends across his patients and wants to get ahead of things by reaching out to current patients who are at a high risk of a heart attack.
+
+We need to identify which clients he needs to reach out to and provide that information to Dr. Obrien.
+
+If a patient is over the age of 50, cholesterol level of 240 or over, and weight 200 or greater, then they are at high risk of having a heart attack.
+
+Write a query to retrieve these patients. Include all columns in your output.
+
+As Cholesterol level is the largest indicator, order the output by Cholesterol from Highest to Lowest so he can reach out to them first.
+
+
+
+SELECT *
+FROM patients
+  where age>50 and cholesterol>=240 and weight>=200
+  order by cholesterol desc
+;
+
+
+import pandas as pd;
+
+patients = patients[(patients['age']>50)&(patients['cholesterol']>=240)&(patients['weight']>=200)]
+patients.sort_values(by='cholesterol', ascending=False, inplace=True)
+patients
+
+======================================================================================
+Average Revenue
+
+Uncle Ralph's Pizza Shop opened up 5 new stores in 2020. After 3 years Uncle Ralph wanted to see how each of his stores was doing.
+
+Write a query to determine the average revenue by store.
+
+Order by revenue largest to smallest.
+
+
+import pandas as pd;
+r = revenue.groupby('store_id')['revenue_millions'].mean().reset_index()
+r.sort_values(by='revenue_millions', ascending=False, inplace=True)
+r
+
+
+SELECT store_id, avg(revenue_millions)
+FROM revenue
+  group by store_id
+  order by avg(revenue_millions) desc
+LIMIT 10;
+======================================================================================
+A/B Students
+
+
+Mr. Hillsborough gives out letters of recommendation for any student who can obtain a "B" or higher in his class.
+
+Write a query to retrieve the first and last name of the students who scored a "B" or better on their final exam.
+
+Order your output by the first and last name in ascending order. This is just how Mr. Hillsborough prefers it.
+
+
+SELECT first_name, last_name
+FROM students
+where grade='A' or grade='B'
+  order by first_name ASC, last_name ASC
+LIMIT 1000;
+
+import pandas as pd;
+students = students[(students['grade']=='A')|(students['grade']=='B')].sort_values(by=['first_name', 'last_name'])
+students[['first_name', 'last_name']]
+======================================================================================
+Tesla Models
+
+Tesla just provided their quarterly sales for their major vehicles.
+Determine which Tesla Model has made the most profit.
+Include all columns with the "profit" column at the end.
+
+
+import pandas as pd;
+
+tesla_models['profit'] = (tesla_models['car_price']-tesla_models['production_cost'])*tesla_models['cars_sold']
+tesla_models.sort_values(by='profit', ascending=False, inplace=True)
+tesla_models.head(1)
+
+
+SELECT *, (car_price-production_cost)*cars_sold as profit
+FROM tesla_models
+  order by profit desc
+LIMIT 1;
+
+
+
+======================================================================================
+Shopping Cart Conversions
+
+Walmart's website tracks how many items a customer puts into their shopping cart and how many they end up purchasing.
+Determine the percentage of items bought vs items put in the cart for each customer.
+Output should have Customer ID and the percentage (rounded to 2 decimal places).
+Order on Customer ID from highest to lowest.
+
+
+postgresql
+SELECT customer_id, round((purchased_items::numeric/carted_items::numeric)*100, 2)
+FROM shopping_cart
+  order by customer_id desc
+LIMIT 1000;
+
+
+mySQL
+SELECT customer_id, round((purchased_items/carted_items)*100, 2)
+FROM shopping_cart
+  order by customer_id desc
+LIMIT 1000;
+
+
+import pandas as pd;
+
+shopping_cart['items'] = ((shopping_cart['purchased_items']/shopping_cart['carted_items'])*100).round(2)
+shopping_cart.sort_values(by='customer_id', ascending=False, inplace=True)
+shopping_cart[['customer_id', 'items']]
+======================================================================================
+Big GDP
+
+Amidst the global chocolate crisis, we must urgently identify the countries with GDPs over 10 Trillion to ensure they can still afford to satisfy their sweet cravings.
+Please identify all countries with an annual GDP over 10 Trillion per year.
+Provide only the country name in your output in alphabetical order.
+
+import pandas as pd;
+bg = big_gdp[(big_gdp['gdp_per_million']>10000000)]
+bg.sort_values(by='country', ascending=True, inplace=True)
+bg[['country']]
+
+
+SELECT country
+FROM big_gdp
+  where gdp_per_million>10000000
+  order by country asc
+LIMIT 10;
+
+
+
+======================================================================================
+Combine Two Tables
+
+Join these two tables together to return the first name, last name, and state for each person.
+
+If there is no matching employee in the location table the state should be Null for that person.
+
+Order the output alphabetically on their first names.
+
+
+SELECT e1.first_name, e1.last_name, e2.state
+FROM employee_name e1
+  left join employee_location e2
+  on e1.person_id = e2.employee_id
+  order by e1.first_name
+LIMIT 1000;
+
+
+import pandas as pd;
+
+e = pd.merge(employee_name, employee_location, left_on='person_id', right_on='employee_id', how='left')
+
+e[['first_name', 'last_name', 'state']].sort_values(by='first_name')
+
+
+
+result_df = employee_name.merge(employee_location, left_on='person_id', right_on='employee_id', how='left')
+result_df[['first_name', 'last_name', 'state']].sort_values('first_name')
+
+======================================================================================
+
+
+
+
+
+
+======================================================================================
+
+======================================================================================
+
+======================================================================================
+
+======================================================================================
+
