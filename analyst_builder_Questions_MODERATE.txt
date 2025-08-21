@@ -12,6 +12,13 @@
 +Must Buy it All
 +Unions
 +Holy Matrimony
++Traffic Control
++Stock Price
++Kroger's Members
++Shrink-flation
+
+
+
 
 
 
@@ -701,7 +708,7 @@ order by purchase_date desc, purchase_id desc;
 
 
 ======================================================================================
-Traffic Control
++Traffic Control
 
 
 You were hired by a global airline to get all of their data into one place. Right now it's all over and isn't really usable.
@@ -736,6 +743,258 @@ df = pd.concat([
 df = df.sort_values(by='flight_id')
 df
 ======================================================================================
++Stock Price
+
+Write a query to report the capital gain/loss for each stock.
+The Capital gain/loss of a stock is the total gain or loss after buying and selling the stock one or many times.
+Provide the stock name and Capital gain/loss as "capital_gain_loss".
+
+
+
+import pandas as pd;
+import numpy as np
+stock_price['price'] = np.where(stock_price['action']=='Buy',stock_price['price']*-1, stock_price['price'])
+s_p = stock_price.groupby('stock')['price'].sum().reset_index()
+s_p = s_p.rename(columns={'price':'capital_gain_loss'})
+
+
+SELECT stock, 
+sum(case when action='Buy' THEN -1 * price
+  else price
+  end) as capital_gain_loss
+  
+FROM stock_price
+  group by stock
+
+;
+
+
+
+
+SOLUTION 
+
+stock_price['capital_gain_loss'] = stock_price.apply(lambda row: -row['price'] if row['action'] == 'Buy' else row['price'], axis=1)
+stock_price.groupby('stock')['capital_gain_loss'].sum().reset_index()
+
+
+
+======================================================================================
++Kroger's Members
+
+
+Kroger's is a very popular grocery chain in the US. They offer a membership card in exchange for a discount on select items. Customers can still shop at Krogers without the card.
+
+Write a query to find the percentage of customers who shop at Kroger's who also have a Kroger's membership card. Round to 2 decimal places.
+
+
+
+POSTGRESQL
+
+SELECT 
+  round((select count(*) from customers where has_member_card='Y')::numeric*100/(select count(*) from customers),2) as members
+FROM customers
+LIMIT 1;
+
+
+mySQL
+SELECT 
+  round((select count(*) from customers where has_member_card='Y')*100/(select count(*) from customers),2) as members
+FROM customers
+LIMIT 1;
+
+
+PANDAS 
+import pandas as pd;
+
+members = customers[customers['has_member_card']=='Y']
+
+print(round(len(members)*100/len(customers),2))
+
+
+
+
+
+
+SOLUTION
+--mysql
+SELECT
+    ROUND(COUNT(CASE WHEN has_member_card = 'Y' THEN 1 END) / COUNT(*) * 100,2) AS Percentage_with_Membership
+FROM customers
+WHERE kroger_id IS NOT NULL;
+
+-- postgresql
+SELECT 
+    ROUND(COUNT(CASE WHEN "has_member_card" = 'Y' THEN 1 END)::NUMERIC / COUNT(*) * 100, 2) AS "Percentage_with_Membership"
+FROM "customers"
+WHERE "kroger_id" IS NOT NULL;
+
+
+percentage_with_membership = (customers[customers['has_member_card'] == 'Y'].shape[0] / customers[customers['kroger_id'].notnull()].shape[0]) * 100
+round(percentage_with_membership, 2)
+
+======================================================================================
++Shrink-flation
+
+
+Write a query to identify products that have undergone shrink-flation over the last year. Shrink-flation is defined as a reduction in product size while maintaining or increasing the price.
+
+Include a flag for Shrinkflation. This should be a boolean value (True or False) indicating whether the product has undergone shrink-flation
+
+The output should have the columns Product_Name, Size_Change_Percentage, Price_Change_Percentage, and Shrinkflation_Flag.
+
+Round percentages to the nearest whole number and order the output on the product names alphabetically.
+
+
+
+
+# access datasets as pandas dataframes
+import pandas as pd;
+
+products['Shrinkflation_Flag'] = (products['original_size']>products['new_size']) & (products['original_price']<=products['new_price'])
+products['size_change_percentage'] = round((products['new_size']-products['original_size'])*100/products['original_size'], 0)
+products['price_change_percentage'] =round((products['new_price']-products['original_price'])*100/products['original_price'], 0)
+products.sort_values(by='product_name', inplace=True)
+products['Shrinkflation_Flag'] = products['Shrinkflation_Flag'].map({True: 'True', False: 'False'})
+products[['product_name', 'size_change_percentage', 'price_change_percentage', 'Shrinkflation_Flag']]
+
+
+
+
+SELECT product_name,
+  round((new_size-original_size)*100/original_size,0) as size_change_percentage,
+  round((new_price-original_price)*100/original_price,0) as price_change_percentage,
+  case when (original_size>new_size and original_price<=new_price) then 'True'
+  else 'False'
+  end as Shrinkflation_Flag
+FROM products
+order by product_name asc
+  ;
+  
+  
+SELECT product_name,
+  round((new_size-original_size)::numeric*100/original_size::numeric,0) as size_change_percentage,
+  round((new_price-original_price)::numeric*100/original_price::numeric,0) as price_change_percentage,
+  case when (original_size>new_size and original_price<=new_price) then 'True'
+  else 'False'
+  end as Shrinkflation_Flag
+FROM products
+order by product_name asc
+  ;
+
+
+  
+SOLUTION
+import pandas as pd
+
+products['size_change_percentage'] = round(((products['new_size'] - products['original_size']) / products['original_size']) * 100, 0)
+products['price_change_percentage'] = round(((products['new_price'] - products['original_price']) / products['original_price']) * 100, 0)
+products['shrinkflation_flag'] = (products['new_size'] < products['original_size']) & (products['new_price'] >= products['original_price'])
+products['shrinkflation_flag'] = products['shrinkflation_flag'].map({True: 'True', False: 'False'})
+
+products_sorted = products.sort_values(by='product_name', ascending=True)
+
+output_df = products_sorted[['product_name', 'size_change_percentage', 'price_change_percentage', 'shrinkflation_flag']]
+
+
+
+postgersql
+SELECT product_name,
+       ROUND(((new_size::numeric - original_size::numeric) / original_size::numeric) * 100, 0) AS size_change_percentage,
+       ROUND(((new_price::numeric - original_price::numeric) / original_price::numeric) * 100, 0) AS price_change_percentage,
+       CASE
+         WHEN new_size < original_size AND new_price >= original_price THEN 'True'
+         ELSE 'False'
+       END AS shrinkflation_flag
+FROM products
+ORDER BY product_name ASC;
+
+
+mySQL
+SELECT Product_Name,
+       ROUND(((New_Size - Original_Size) / Original_Size) * 100, 0) AS Size_Change_Percentage,
+       ROUND(((New_Price - Original_Price) / Original_Price) * 100, 0) AS Price_Change_Percentage,
+       CASE
+         WHEN New_Size < Original_Size AND New_Price >= Original_Price THEN 'True'
+         ELSE 'False'
+       END AS Shrinkflation_Flag
+FROM products
+ORDER BY product_name ASC;
+
+
+======================================================================================
+2022 Orders
+
+Write a query to find the users that joined in 2022 and also made a purchase in 2022.
+Return the IDs smallest to largest
+
+mysql only
+SELECT u.user_id
+FROM users u
+  join orders o
+  on u.user_id = o.buyer_id
+
+  where year(u.join_date)==2022 and year(o.order_date)==2022
+  order by user_id asc
+LIMIT 10;
+
+
+postgresql
+
+also
+SELECT DATE_PART('year', your_date_column) AS extracted_year FROM your_table_name
+
+SELECT u.user_id
+FROM users u
+  join orders o
+  on u.user_id = o.buyer_id
+
+  where extract(year from u.join_date)==2022 and extract(year from o.order_date)==2022
+  order by user_id asc
+LIMIT 10;
+
+
+also
+SELECT DATE_PART('year', your_date_column) AS extracted_year FROM your_table_name
+
+
+
+
+pandas
+# access datasets as pandas dataframes
+import pandas as pd;
+
+users['join_date'] = pd.to_datetime(users['join_date'])
+users['year'] = users['join_date'].dt.year
+
+orders['order_date'] = pd.to_datetime(orders['order_date'])
+orders['year'] = orders['order_date'].dt.year
+
+u_2022 = users[users['year']==2022]
+o_2022 = orders[orders['year']==2022]
+
+df = pd.merge(u_2022, o_2022, left_on='user_id', right_on='buyer_id')
+df[['user_id']]
+
+
+
+
+SOLUTION
+import pandas as pd
+users['join_date'] = pd.to_datetime(users['join_date'])
+orders['order_date'] = pd.to_datetime(orders['order_date'])
+
+result = users.merge(orders, left_on='user_id', right_on='buyer_id')
+result = result[(result['join_date'].dt.year == 2022) & (result['order_date'].dt.year == 2022)]
+
+result[['user_id']]
+======================================================================================
+
+
+======================================================================================
+
+
+======================================================================================
+
 
 ======================================================================================
 
@@ -744,6 +1003,7 @@ df
 
 
 ======================================================================================
+
 
 ======================================================================================
 
