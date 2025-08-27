@@ -16,9 +16,9 @@
 +Stock Price
 +Kroger's Members
 +Shrink-flation
-
-
-
++2022 Orders
++Average Gaming Session
++Product Launch
 
 
 
@@ -922,7 +922,7 @@ ORDER BY product_name ASC;
 
 
 ======================================================================================
-2022 Orders
++2022 Orders
 
 Write a query to find the users that joined in 2022 and also made a purchase in 2022.
 Return the IDs smallest to largest
@@ -988,6 +988,133 @@ result = result[(result['join_date'].dt.year == 2022) & (result['order_date'].dt
 
 result[['user_id']]
 ======================================================================================
++Average Gaming Session
+
+What was the average time spent, per user, gaming on their computer?
+
+
+import pandas as pd;
+
+sessions = sessions[sessions['activity']=='Gaming']
+sess = sessions.groupby('user_id')['minutes_per_session'].mean().reset_index()
+
+sess.head()
+
+
+
+
+
+
+SELECT user_id, avg(minutes_per_session)
+FROM sessions
+  group by user_id, sessions.activity
+  having sessions.activity = 'Gaming'
+;
+
+
+
+SOLUTION:
+SELECT user_id, AVG(minutes_per_session) AS Average_Time_Gaming
+FROM sessions
+WHERE activity = 'Gaming'
+GROUP BY user_id;
+
+
+
+
+
+======================================================================================
++Product Launch
+
+You are given a table of product launches for companies each year.
+Write a query to count the net difference between the number of products companies launched in 2023 with the number of products companies launched in the previous year.
+Output the name of the companies and the net difference of products released for 2023 compared to the previous year.
+Order on company name alphabetically.
+
+
+SELECT company_name, 
+
+sum(case when year=2023 then 1
+    else -1
+    end) as difference
+  
+  from products
+group by company_name
+  order by company_name
+  ;
+  
+  
+  
+  
+  
+# access datasets as pandas dataframes
+import pandas as pd;
+import numpy as np
+
+products['count'] = np.where(products['year']==2023, 1, -1)
+p = products.groupby('company_name')['count'].sum().reset_index()
+p = p.sort_values(by='company_name')
+p
+  
+ 
+
+SOLUTION
+
+import pandas as pd
+
+year_2023 = products[products['year'] == 2023]
+year_2022 = products[products['year'] == 2022]
+count_2023 = year_2023.groupby('company_name').size().reset_index(name='count_2023')
+count_2022 = year_2022.groupby('company_name').size().reset_index(name='count_2022')
+
+result = pd.merge(count_2023, count_2022, on='company_name', how='outer')
+result['count_2022'].fillna(0, inplace=True)
+result['difference'] = result['count_2023'] - result['count_2022']
+result = result[['company_name','difference']].sort_values(by='company_name', ascending=True)
+ 
+ 
+ 
+ 
+select company_name, 
+  count(case when (year = 2023) then 1  end) - count(case when (year = 2022) then 1 end ) as difference 
+from products
+group by company_name
+ORDER BY company_name ASC;
+ 
+======================================================================================
+Rotten Drama
+
+Rotten Tomatoes has their own rating system for movies and shows. Users are also able to give feedback and rate movies and shows.
+Write a query to find the Show/Movie with the biggest difference in Rotten Tomatoes Rating and User Rating.
+Difference should be a positive integer.
+Output all columns with the difference at the end.
+
+
+import pandas as pd;
+ratings['diff'] = abs(ratings['tomato_rating']-ratings['user_rating'])
+ratings = ratings[ratings['diff'] == ratings['diff'].max()]
+
+
+
+
+SELECT *, abs(tomato_rating-user_rating) as rating_difference
+FROM ratings
+where abs(tomato_rating-user_rating) == 
+  (select max(abs(tomato_rating-user_rating)) from ratings );
+
+
+SOLUTIONS
+ratings['rating_difference'] = abs(ratings['tomato_rating'] - ratings['user_rating'])
+rating_differences = ratings.sort_values(by='rating_difference', ascending=False)
+rating_differences[['name', 'tomato_rating', 'user_rating', 'rating_difference']].iloc[0:1].reset_index(drop=True)
+
+
+
+SELECT name, tomato_rating, user_rating,
+    ABS(tomato_rating - user_rating) AS rating_difference
+FROM ratings
+ORDER BY rating_difference DESC
+LIMIT 1;
 
 
 ======================================================================================
@@ -995,6 +1122,34 @@ result[['user_id']]
 
 ======================================================================================
 
+
+======================================================================================
+
+
+======================================================================================
+
+
+======================================================================================
+
+
+======================================================================================
+
+======================================================================================
+
+
+======================================================================================
+
+
+======================================================================================
+
+
+======================================================================================
+
+
+======================================================================================
+
+
+======================================================================================
 
 ======================================================================================
 
